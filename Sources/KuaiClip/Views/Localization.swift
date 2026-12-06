@@ -285,7 +285,7 @@ enum L10n {
     static var cancel: String { text("Cancel", "キャンセル") }
     static var takeScreenshot: String { text("Take Screenshot…", "スクリーンショット…", "截图…") }
     static var screenshotShortcut: String { text("Screenshot", "スクリーンショット", "截图") }
-    static var screenshotShortcutHelp: String { text("Opens a menu for region, window, or full-screen capture.", "範囲・ウィンドウ・全画面の撮影メニューを開きます。", "打开区域、窗口或全屏截图菜单。") }
+    static var screenshotShortcutHelp: String { text("Click a window or drag to select an area, then annotate in place. Shift-click picks several windows. Return copies, Esc cancels.", "ウィンドウをクリックするかドラッグで範囲を選択し、その場で注釈を追加します。Shiftクリックで複数ウィンドウを選択。Returnでコピー、Escでキャンセル。", "点击窗口或拖动选择区域，然后直接在原位标注。按住 Shift 点击可选多个窗口。回车复制，Esc 取消。") }
     static var shortcutConflictTitle: String { text("Shortcut already in use", "ショートカットが重複しています", "快捷键已被使用") }
     static var shortcutConflictMessage: String { text("The clipboard popup and screenshot shortcuts must be different.", "クリップボードとスクリーンショットには異なるショートカットを設定してください。", "剪贴板窗口与截图不能使用相同的快捷键。") }
     static var captureRegion: String { text("Capture Region", "範囲を撮影", "区域截图") }
@@ -319,6 +319,32 @@ enum L10n {
     static var annotationMosaic: String { text("Mosaic", "モザイク", "马赛克") }
     static var annotationText: String { text("Text", "テキスト", "文字") }
     static var annotationNumber: String { text("Number", "番号", "编号") }
+    static var annotationHighlighter: String { text("Highlighter", "蛍光ペン", "荧光笔") }
+    static var redo: String { text("Redo", "やり直す", "重做") }
+    static var close: String { text("Close", "閉じる", "关闭") }
+    static var done: String { text("Done", "完了", "完成") }
+    static var screenshotScrollCapture: String { text("Scrolling Capture", "スクロールキャプチャ", "滚动截图") }
+    static var screenshotPin: String { text("Pin to Screen", "画面に固定", "钉在屏幕上") }
+    static var screenshotSave: String { text("Save…", "保存…", "保存…") }
+    static var screenshotColorHint: String { text("C: copy color", "C: 色をコピー", "C：复制颜色") }
+    static var screenshotColorCopied: String { text("Color copied", "色をコピーしました", "已复制颜色") }
+    static var screenshotActualSize: String { text("Actual Size", "実際のサイズ", "实际大小") }
+    static var screenshotEditInEditor: String { text("Edit…", "編集…", "编辑…") }
+    static var screenshotWindowShadow: String { text("Add shadow to window captures", "ウィンドウの撮影に影を付ける", "窗口截图添加阴影") }
+    static var scrollCaptureHint: String { text("Scroll slowly down or right inside the frame, or use Auto Scroll. Click Done when finished.", "枠内をゆっくり下または右へスクロールするか、自動スクロールを使います。終わったら完了をクリック。", "在框内缓慢向下或向右滚动，或使用自动滚动。完成后点击完成。") }
+    static var scrollCaptureTooFast: String { text("Scrolled too fast. Scroll back up a little.", "スクロールが速すぎます。少し上に戻してください。", "滚动太快，请向上回滚一点。") }
+    static var annotationSpotlight: String { text("Spotlight", "スポットライト", "聚光灯") }
+    static var screenshotShare: String { text("Share…", "共有…", "分享…") }
+    static var screenshotOpenInPreview: String { text("Open in Preview", "プレビューで開く", "在预览中打开") }
+    static var screenshotFileName: String { text("File name", "ファイル名", "文件名") }
+    static var screenshotFileNameHelp: String { text("Used when saving, sharing or opening in Preview. {date}, {time}, {width} and {height} are replaced.", "保存・共有・プレビューで開くときに使います。{date}、{time}、{width}、{height} は置き換えられます。", "保存、分享或在预览中打开时使用。{date}、{time}、{width}、{height} 会被替换。") }
+    static var menuAnnotateImage: String { text("Annotate Image…", "画像に注釈…", "标注图片…") }
+    static var menuPinImage: String { text("Pin Image…", "画像を固定…", "钉住图片…") }
+    static var menuPinClipboard: String { text("Pin Clipboard Image", "クリップボードの画像を固定", "钉住剪贴板图片") }
+    static var scrollCaptureAuto: String { text("Auto Scroll", "自動スクロール", "自动滚动") }
+    static var scrollCaptureStop: String { text("Stop Auto Scroll", "自動スクロールを停止", "停止自动滚动") }
+    static var scrollCaptureNeedsAccessibility: String { text("Auto Scroll needs Accessibility permission for KuaiClip (System Settings → Privacy & Security → Accessibility).", "自動スクロールには KuaiClip のアクセシビリティ権限が必要です（システム設定 → プライバシーとセキュリティ → アクセシビリティ）。", "自动滚动需要为 KuaiClip 开启辅助功能权限（系统设置 → 隐私与安全性 → 辅助功能）。") }
+    static var scrollCaptureFull: String { text("Maximum length reached.", "最大の長さに達しました。", "已达到最大长度。") }
     static var ocrAction: String { text("Recognize Text", "テキストを認識", "识别文字") }
     static var ocrRecognizing: String { text("Recognizing text…", "テキストを認識中…", "正在识别文字…") }
     static var ocrResultTitle: String { text("Recognized Text", "認識したテキスト", "识别结果") }

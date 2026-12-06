@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.handleHotkeyPressed()
         }
         HotkeyManager.shared.onScreenshotHotkeyPressed = {
-            ScreenshotService.shared.showModeChooser()
+            ScreenshotService.shared.startCapture()
         }
         HotkeyManager.shared.register()
 

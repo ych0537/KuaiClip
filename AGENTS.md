@@ -226,6 +226,19 @@ UI フォントは macOS system font、コード・ショートカット表記�
 
 背景色、アクセント色、境界線、区切り線をここで定義します。
 
+### `Sources/KuaiClip/Screenshot/`
+
+Xnip 風のスクリーンショット機能です（GitHub 配布・非サンドボックス前提）。
+
+- `CaptureOverlay.swift`: ショートカット押下時に全ディスプレイを静止画として固定し、ウィンドウのホバー検出・クリック選択、ドラッグ範囲選択、8 方向ハンドル、拡大鏡（C でカラーコードをコピー）、その場での注釈を行います。
+- `AnnotationEngine.swift`: 注釈ツール（矩形・楕円・矢印・直線・ペン・蛍光ペン・モザイク・テキスト・番号）、色と太さ、注釈の移動・削除、元に戻す／やり直しを共通化しています。オーバーレイと長尺画像エディタの両方で使います。
+- `CaptureToolbar.swift`: 選択範囲に追従する SwiftUI ツールバーとオプション行（太さ・色）。
+- `ScrollCapture.swift`: スクロールキャプチャ。選択範囲を定期的に撮影し、行フィンガープリントでずれ量を求めて縦に結合します。固定ヘッダー／フッターは 1 回だけ残します。
+- `ScreenshotWindows.swift`: 画面に固定（ピン留め）ウィンドウと OCR 結果ウィンドウ。
+- `Services/ScreenshotService.swift` が全体の起点で、コピー・保存・ピン留め・OCR・エディタ表示を担当します。
+
+レビュー時は、オーバーレイの座標変換（AppKit 左下原点 ↔ CGWindowList / CGImage の左上原点）、Retina 倍率、パネルの解放タイミングを重点的に確認してください。
+
 ## データの流れ
 
 通常の利用時の流れは以下です。
@@ -311,6 +324,17 @@ BUILD_DIR=.build/release VERSION=0.6 bash scripts/package.sh
 - App の配布前には必ず `codesign --verify --deep --strict KuaiClip.app` を確認してください。
 
 ## リリース
+
+GitHub 配布（Developer ID 署名 + 公証）は 3 ステップです。
+
+1. `bash scripts/build-and-notarize.sh x.y.z` — Release ビルド、Developer ID 署名（app と pkg）、公証・ステープル。成果物は `release/`（`KuaiClip.app` / `KuaiClip.app.zip` / `KuaiClip.pkg` / `BUILD_INFO`）。
+2. `release/KuaiClip.app` を手動でテスト。
+3. `bash scripts/publish-release.sh x.y.z "リリースノート"` — `release/` のビルドがこのバージョン・現在のコミットのもので公証済みであることを確認してから、`vx.y.z` タグを push し、GitHub Release を作成して zip と pkg をアップロードします（再ビルドはしません）。
+
+未コミットの変更を含むビルドは公開できません。コミット → ステップ 1 からやり直してください。公証には `xcrun notarytool store-credentials KuaiClip-notary` で保存した認証情報が必要です。
+
+以下は旧手順（GitHub Actions 時代）の記録です。
+
 
 タグ `v*` が push されると GitHub Actions が `.app` をパッケージ化し、GitHub Release を作成します。
 

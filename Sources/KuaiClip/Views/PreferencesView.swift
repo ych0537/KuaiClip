@@ -24,6 +24,8 @@ struct PreferencesView: View {
     @State private var historyCount: Int = 0
     @State private var isRecording: Bool = false
     @State private var isRecordingScreenshot: Bool = false
+    @AppStorage(ScreenshotService.windowShadowKey) private var screenshotWindowShadow: Bool = true
+    @AppStorage(ScreenshotService.fileNamePatternKey) private var screenshotFileNamePattern: String = ScreenshotService.defaultFileNamePattern
     @State private var recordMonitor: Any?
     @State private var selectedTab: SettingsTab = .general
     @State private var showResetUsageConfirmation = false
@@ -305,6 +307,19 @@ struct PreferencesView: View {
                     settingLabel(L10n.currentShortcut, icon: "camera.viewfinder")
                 }
                 Text(L10n.screenshotShortcutHelp)
+                    .font(.caption)
+                    .foregroundColor(.secondary)
+                Toggle(isOn: $screenshotWindowShadow) {
+                    settingLabel(L10n.screenshotWindowShadow, icon: "macwindow")
+                }
+                LabeledContent {
+                    TextField("", text: $screenshotFileNamePattern, prompt: Text(ScreenshotService.defaultFileNamePattern))
+                        .textFieldStyle(.roundedBorder)
+                        .frame(maxWidth: 260)
+                } label: {
+                    settingLabel(L10n.screenshotFileName, icon: "doc.text")
+                }
+                Text(L10n.screenshotFileNameHelp)
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

@@ -78,6 +78,19 @@ final class MenuBarManager: NSObject {
     private func makeMenu() -> NSMenu {
         let menu = NSMenu()
 
+        let screenshotItems: [(String, Selector)] = [
+            (L10n.takeScreenshot, #selector(menuTakeScreenshot)),
+            (L10n.menuAnnotateImage, #selector(menuAnnotateImage)),
+            (L10n.menuPinImage, #selector(menuPinImage)),
+            (L10n.menuPinClipboard, #selector(menuPinClipboard))
+        ]
+        for (title, action) in screenshotItems {
+            let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+            item.target = self
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+
         let prefsItem = NSMenuItem(
             title: L10n.preferences,
             action: #selector(menuOpenPreferences),
@@ -286,6 +299,22 @@ final class MenuBarManager: NSObject {
      }
 
      // MARK: - Menu Actions
+
+    @objc private func menuTakeScreenshot() {
+        ScreenshotService.shared.startCapture()
+    }
+
+    @objc private func menuAnnotateImage() {
+        ScreenshotService.shared.annotateImageFile()
+    }
+
+    @objc private func menuPinImage() {
+        ScreenshotService.shared.pinImageFile()
+    }
+
+    @objc private func menuPinClipboard() {
+        ScreenshotService.shared.pinClipboardImage()
+    }
 
     @objc private func menuOpenPreferences() {
         showPreferences()
