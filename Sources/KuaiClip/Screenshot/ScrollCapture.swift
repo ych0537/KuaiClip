@@ -347,6 +347,12 @@ final class ScrollCaptureController: NSObject {
     private let autoButton = NSButton(title: "", target: nil, action: nil)
     private var isAutoScrolling = false
     private var unchangedStreak = 0
+    private var lostTrackStreak = 0
+    private var autoScrollSteps = 0
+    /// Hard limits so auto scroll can never run unattended forever
+    /// (endless feeds, animated content, stitching that keeps losing track).
+    private let maxAutoScrollSteps = 300
+    private let maxLostTrackStreak = 8
     private var autoStepFraction: CGFloat = 0.5
     private var loop: Task<Void, Never>?
     private var borderPanel: NSPanel?
@@ -356,6 +362,9 @@ final class ScrollCaptureController: NSObject {
     private var isFinished = false
     private var framesSincePreview = 0
     private var keyMonitor: Any?
+    /// Esc must work even while another app is active (the panels are
+    /// non-activating, so the local monitor alone never sees the key).
+    private var globalKeyMonitor: Any?
 
     private let previewWidth: CGFloat = 170
 
@@ -378,12 +387,26 @@ final class ScrollCaptureController: NSObject {
             default: return event
             }
         }
+        globalKeyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53 else { return }
+            Task { @MainActor in self?.finish(cancelled: true) }
+        }
         loop = Task { [weak self] in
             await self?.refreshOwnWindows()
             while !Task.isCancelled {
                 guard let self else { return }
                 await captureFrame()
                 if isAutoScrolling, !isFinished {
+                    // The user moved the pointer out of the frame: hand control back.
+                    guard globalRect.contains(NSEvent.mouseLocation) else {
+                        stopAutoScroll()
+                        continue
+                    }
+                    autoScrollSteps += 1
+                    if autoScrollSteps >= maxAutoScrollSteps {
+                        stopAutoScroll()
+                        continue
+                    }
                     postAutoScroll()
                     // Give the app time to finish its scroll animation.
                     try? await Task.sleep(nanoseconds: 300_000_000)
@@ -431,6 +454,7 @@ final class ScrollCaptureController: NSObject {
         switch stitcher.add(frame) {
         case .appended:
             unchangedStreak = 0
+            lostTrackStreak = 0
             statusLabel.stringValue = "\(L10n.scrollCaptureHint)\n\(stitcher.length) px"
             statusLabel.textColor = .secondaryLabelColor
             framesSincePreview += 1
@@ -442,6 +466,12 @@ final class ScrollCaptureController: NSObject {
             statusLabel.stringValue = L10n.scrollCaptureTooFast
             statusLabel.textColor = .systemOrange
             if isAutoScrolling {
+                lostTrackStreak += 1
+                if lostTrackStreak >= maxLostTrackStreak {
+                    // Stitching keeps failing; stop instead of bouncing forever.
+                    stopAutoScroll()
+                    return
+                }
                 // Scroll in smaller steps and back up a little to regain overlap.
                 autoStepFraction = max(0.15, autoStepFraction * 0.6)
                 postAutoScroll(reverse: true)
@@ -565,10 +595,14 @@ final class ScrollCaptureController: NSObject {
         controlPanel = panel
     }
 
+    private func stopAutoScroll() {
+        isAutoScrolling = false
+        autoButton.title = L10n.scrollCaptureAuto
+    }
+
     @objc private func autoPressed() {
         if isAutoScrolling {
-            isAutoScrolling = false
-            autoButton.title = L10n.scrollCaptureAuto
+            stopAutoScroll()
             return
         }
         // Synthetic scroll events need Accessibility permission, which
@@ -579,6 +613,8 @@ final class ScrollCaptureController: NSObject {
             return
         }
         unchangedStreak = 0
+        lostTrackStreak = 0
+        autoScrollSteps = 0
         autoStepFraction = 0.5
         isAutoScrolling = true
         autoButton.title = L10n.scrollCaptureStop
@@ -604,7 +640,10 @@ final class ScrollCaptureController: NSObject {
             wheel2: horizontal ? -distance : 0,
             wheel3: 0
         ) else { return }
-        event.location = quartzPoint(CGPoint(x: globalRect.midX, y: globalRect.midY))
+        // Do NOT set event.location: an event posted at the HID tap with a
+        // location moves the real pointer there, which pinned the cursor inside
+        // the frame and left no way to reach Stop/Cancel. Without it the event
+        // goes to the window under the pointer (warped into the frame on start).
         event.post(tap: .cghidEventTap)
     }
 
@@ -619,6 +658,8 @@ final class ScrollCaptureController: NSObject {
         loop = nil
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
+        if let globalKeyMonitor { NSEvent.removeMonitor(globalKeyMonitor) }
+        globalKeyMonitor = nil
         borderPanel?.orderOut(nil)
         controlPanel?.orderOut(nil)
         let image = cancelled ? nil : stitcher.compose()
