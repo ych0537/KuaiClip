@@ -213,8 +213,8 @@ final class HotkeyManager {
         )
         if status == noErr {
             hotkeyRef = gRef
-            NSLog("[KuaiClip] Carbon hotkey registered: %@",
-                  carbonDescription(keyCode: currentKeyCode, modifiers: currentModifiers))
+            let description = carbonDescription(keyCode: currentKeyCode, modifiers: currentModifiers)
+            NSLog("%@", "[KuaiClip] Carbon hotkey registered: \(description)" as NSString)
         } else {
             NSLog("[KuaiClip] Carbon hotkey failed: %d", status)
         }

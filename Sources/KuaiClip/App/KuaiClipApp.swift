@@ -16,6 +16,13 @@ struct KuaiClipApp: App {
 /// Application delegate - manages lifecycle, clipboard, hotkeys, menu bar
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // KuaiClip is a menu bar app and never wants macOS to restore its windows
+        // at login ("Reopen windows when logging back in"), otherwise the SwiftUI
+        // Settings scene reappears on every boot. Must be set before restoration.
+        UserDefaults.standard.set(false, forKey: "NSQuitAlwaysKeepsWindows")
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         print("[KuaiClip] Application launched")
 
@@ -60,7 +67,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // First-launch accessibility check (only once)
         showAccessibilityPromptIfNeeded()
 
+        // Close any SwiftUI Settings window that the system opened during launch
+        // (state restoration / login launch). Preferences are shown only on demand
+        // through MenuBarManager.showPreferences().
+        closeAutoOpenedSettingsWindows()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.closeAutoOpenedSettingsWindows()
+        }
+
         print("[KuaiClip] Initialization complete")
+    }
+
+    func applicationShouldSaveApplicationState(_ app: NSApplication) -> Bool { false }
+    func applicationShouldRestoreApplicationState(_ app: NSApplication) -> Bool { false }
+
+    private func closeAutoOpenedSettingsWindows() {
+        for window in NSApp.windows {
+            guard let id = window.identifier?.rawValue,
+                  id.localizedCaseInsensitiveContains("Settings") else { continue }
+            window.isRestorable = false
+            window.close()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -77,7 +104,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !flag {
             MenuBarManager.shared.showPopup()
         }
-        return true
+        // We handled it ourselves; returning true would let SwiftUI perform its
+        // default reopen behaviour, which can open the Settings scene.
+        return false
     }
 
     private func handleHotkeyPressed() {

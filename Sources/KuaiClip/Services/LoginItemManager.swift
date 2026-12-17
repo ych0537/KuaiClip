@@ -14,8 +14,24 @@ enum LoginItemManager {
         setEnabled(configuredValue(defaults: defaults))
     }
 
+    /// `SMAppService.mainApp` registers whatever bundle is running. When KuaiClip
+    /// runs as a bare SwiftPM executable (e.g. `.build/.../Debug/KuaiClip`), that
+    /// registers the raw binary, which macOS opens in Terminal at every login.
+    /// Only a real `.app` bundle may become a login item.
+    static var isRunningFromAppBundle: Bool {
+        Bundle.main.bundleURL.pathExtension == "app"
+    }
+
     static func setEnabled(_ enabled: Bool) {
         do {
+            if !isRunningFromAppBundle {
+                // Clean up a login item a previous dev build may have registered.
+                if SMAppService.mainApp.status != .notRegistered {
+                    try SMAppService.mainApp.unregister()
+                    NSLog("%@", "[KuaiClip] Removed login item registered by non-bundled executable" as NSString)
+                }
+                return
+            }
             if enabled {
                 guard SMAppService.mainApp.status != .enabled else { return }
                 try SMAppService.mainApp.register()
@@ -24,7 +40,7 @@ enum LoginItemManager {
                 try SMAppService.mainApp.unregister()
             }
         } catch {
-            NSLog("[KuaiClip] Login item error: %@", error.localizedDescription)
+            NSLog("%@", "[KuaiClip] Login item error: \(error.localizedDescription)" as NSString)
         }
     }
 }
