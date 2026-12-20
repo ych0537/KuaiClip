@@ -82,6 +82,16 @@ final class ScreenshotEditorWindowController: NSObject {
         ])
         window.contentView = content
 
+        // The window must never be narrower than the floating toolbar, or its
+        // icons are clipped at both ends (narrow scrolling captures open at
+        // the minimum width). Size from the toolbar's real fitting width.
+        let toolbarWidth = ceil(toolbar.fittingSize.width)
+        let minWidth = min(max(720, toolbarWidth + 20), visible.width - 40)
+        window.minSize = NSSize(width: minWidth, height: window.minSize.height)
+        if window.contentLayoutRect.width < minWidth {
+            window.setContentSize(NSSize(width: minWidth, height: window.contentLayoutRect.height))
+        }
+
         let annotations = canvas.annotations
         annotations.onChange = { [weak self] in
             guard let self else { return }
