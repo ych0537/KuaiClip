@@ -178,6 +178,7 @@ kbd {
 .card.wide { grid-column: 1 / -1; display: grid; grid-template-columns: .8fr 1.2fr; gap: 40px; align-items: end; padding-bottom: 0; }
 .card.wide > div { padding-bottom: 28px; align-self: center; }
 .card.wide img { width: 100%; max-height: 380px; object-fit: cover; object-position: top; display: block; border-radius: 8px 8px 0 0; border: 1px solid var(--line-2); border-bottom: 0; }
+.card.wide img.full { height: auto; max-height: none; }
 .flag { font: 600 12px var(--mono); color: var(--accent); margin: 0 0 18px; }
 .card h3 { font-size: 20px; letter-spacing: -.01em; margin: 0 0 10px; }
 .card p:not(.flag) { color: var(--muted); line-height: 1.7; margin: 0; font-size: 14.5px; }
