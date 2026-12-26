@@ -276,6 +276,7 @@ a:focus-visible, button:focus-visible, select:focus-visible { outline: 2px solid
   .spec dl div:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
   .grid { grid-template-columns: 1fr 1fr; }
   .card.wide { grid-template-columns: 1fr; gap: 0; }
+  .card.fill { grid-column: 1 / -1; }
   .privacy { grid-template-columns: 1fr; gap: 36px; }
   .section { padding-top: 84px; }
 }
