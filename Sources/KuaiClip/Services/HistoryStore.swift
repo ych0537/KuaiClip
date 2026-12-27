@@ -10,6 +10,10 @@ final class HistoryStore {
     static let maxPinnedItems = 10
     static let maxUnpinnedItems = 100
     static let defaultUnpinnedItems = 50
+    /// Larger items stay on the clipboard but are not recorded: the whole
+    /// history is rewritten on every change.
+    static let maxTextBytes = 2 * 1024 * 1024
+    static let maxImageBytes = 50 * 1024 * 1024
     static let pinnedShortcutLabels = "abcdefghij".map(String.init)
 
     enum PinToggleResult: Equatable {
@@ -43,6 +47,7 @@ final class HistoryStore {
             ? Self.defaultHistoryFileURL
             : nil)
         normalizeMaxItemsSetting()
+        restrictFilePermissions()
         let didLoadLegacyDefaults = load()
         let didUpdateShortcuts = reassignPinnedShortcutKeys()
         let didTrimHistory = trimUnpinnedItemsIfNeeded()
@@ -96,6 +101,11 @@ final class HistoryStore {
 
     func addItem(_ content: String, contentType: ClipboardContentType = .text, imageData: Data? = nil) {
         guard !content.isEmpty else { return }
+        guard content.utf8.count <= Self.maxTextBytes,
+              (imageData?.count ?? 0) <= Self.maxImageBytes else {
+            NSLog("[KuaiClip] Item is too large for the history and was not recorded")
+            return
+        }
         if items.contains(where: {
             $0.isPinned && Self.hasSameContent($0, asContent: content, contentType: contentType, imageData: imageData)
         }) {
@@ -230,12 +240,32 @@ final class HistoryStore {
                 at: historyFileURL.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
+            // Before writing, so the new file is never exposed.
+            restrictFilePermissions()
             try data.write(to: historyFileURL, options: [.atomic, .completeFileProtectionUnlessOpen])
+            restrictFilePermissions()
             // Remove the oversized legacy value only after the file write has
             // succeeded, so an upgrade cannot lose existing history.
             removeLegacyHistoryFromDefaults()
         } catch {
             NSLog("KuaiClip failed to save clipboard history: %@", error.localizedDescription)
+        }
+    }
+
+    /// Lets only the current user open the history folder and file. Also
+    /// tightens files written by earlier versions.
+    private func restrictFilePermissions() {
+        guard let historyFileURL else { return }
+        let manager = FileManager.default
+        for (path, mode) in [
+            (historyFileURL.deletingLastPathComponent().path, 0o700),
+            (historyFileURL.path, 0o600)
+        ] where manager.fileExists(atPath: path) {
+            do {
+                try manager.setAttributes([.posixPermissions: mode], ofItemAtPath: path)
+            } catch {
+                NSLog("%@", "[KuaiClip] Unable to restrict history permissions: \(error.localizedDescription)" as NSString)
+            }
         }
     }
 

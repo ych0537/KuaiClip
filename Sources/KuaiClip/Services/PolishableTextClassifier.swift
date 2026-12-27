@@ -61,7 +61,9 @@ enum PolishableTextClassifier {
            (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) != nil {
             return true
         }
-        return text.range(of: #"(?m)^\s*(?:<[^>]+>|---\s*$)"#, options: .regularExpression) != nil
+        // Keep every repetition within one line: `\s*` or `[^>]+` running across
+        // newlines makes the search quadratic and can hang the popup.
+        return text.range(of: #"(?m)^[ \t]*(?:<[^>\n]+>|---[ \t]*$)"#, options: .regularExpression) != nil
     }
 
     private static func isShellCommand(_ text: String) -> Bool {

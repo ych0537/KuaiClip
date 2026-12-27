@@ -123,6 +123,8 @@ enum L10n {
     static var deleteAPIKey: String { text("Delete API Key", "APIキーを削除") }
     static var saveAPIKeys: String { text("Save API Keys", "APIキーを保存") }
     static var savedInKeychain: String { text("Saved securely in macOS Keychain", "macOSキーチェーンに安全に保存しました") }
+    static var keychainSaveFailed: String { text("Could not save the API key to macOS Keychain. Nothing was changed.", "APIキーをmacOSキーチェーンに保存できませんでした。変更はありません。", "无法将 API Key 保存到 macOS 钥匙串，未做任何更改。") }
+    static var keychainDeleteFailed: String { text("Could not delete the API key. It is still in macOS Keychain.", "APIキーを削除できませんでした。macOSキーチェーンに残っています。", "无法删除 API Key，它仍保存在 macOS 钥匙串中。") }
     static var deletedFromKeychain: String { text("API key deleted from macOS Keychain", "macOSキーチェーンからAPIキーを削除しました") }
     static var apiKeyPrivacy: String { text("Keys stay in macOS Keychain. Text is sent only to the provider selected when you polish it.", "キーはmacOSキーチェーンに保存されます。文章は校正時に選択したプロバイダーにのみ送信されます。") }
     static var polishText: String { text("Polish for work", "ビジネス文章を校正") }
@@ -221,6 +223,9 @@ enum L10n {
     static var clearAllItems: String { text("Clear All Items", "すべての項目を消去") }
     static var preferences: String { text("Preferences…", "設定…") }
     static var preferencesTitle: String { text("KuaiClip Preferences", "KuaiClip 設定") }
+    static var pauseMonitoring: String { text("Pause Clipboard Monitoring", "クリップボード監視を一時停止", "暂停剪贴板监听") }
+    static var resumeMonitoring: String { text("Resume Clipboard Monitoring", "クリップボード監視を再開", "恢复剪贴板监听") }
+    static var ignoreNextCopy: String { text("Ignore Next Copy", "次のコピーを無視", "忽略下一次复制") }
     static var quit: String { text("Quit KuaiClip", "KuaiClip を終了") }
     static var pin: String { text("Pin", "固定") }
     static var unpin: String { text("Unpin", "固定解除") }
@@ -317,6 +322,7 @@ enum L10n {
     static var annotationArrow: String { text("Arrow", "矢印", "箭头") }
     static var annotationPen: String { text("Pen", "ペン", "画笔") }
     static var annotationMosaic: String { text("Mosaic", "モザイク", "马赛克") }
+    static var annotationRedact: String { text("Redact (solid black)", "黒塗り", "纯色遮盖") }
     static var annotationText: String { text("Text", "テキスト", "文字") }
     static var annotationNumber: String { text("Number", "番号", "编号") }
     static var annotationHighlighter: String { text("Highlighter", "蛍光ペン", "荧光笔") }

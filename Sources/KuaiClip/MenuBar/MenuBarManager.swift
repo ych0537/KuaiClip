@@ -39,10 +39,9 @@ final class MenuBarManager: NSObject {
         applyIconTheme(to: button)
 
         button.toolTip = "KuaiClip (\(HotkeyManager.shared.hotkeyDescription))"
-        button.target = self
-        button.action = #selector(statusItemClicked(_:))
-        button.sendAction(on: [.leftMouseUp])
 
+        // With a menu set, AppKit never sends the button's action, so every
+        // command has to be a menu item.
         statusItem?.menu = makeMenu()
      }
 
@@ -89,6 +88,23 @@ final class MenuBarManager: NSObject {
             item.target = self
             menu.addItem(item)
         }
+        menu.addItem(.separator())
+
+        // Title, checkmark and enabled state are refreshed in validateMenuItem.
+        let monitoringItem = NSMenuItem(
+            title: L10n.pauseMonitoring,
+            action: #selector(menuToggleMonitoring),
+            keyEquivalent: ""
+        )
+        monitoringItem.target = self
+        menu.addItem(monitoringItem)
+        let ignoreItem = NSMenuItem(
+            title: L10n.ignoreNextCopy,
+            action: #selector(menuIgnoreNextCopy),
+            keyEquivalent: ""
+        )
+        ignoreItem.target = self
+        menu.addItem(ignoreItem)
         menu.addItem(.separator())
 
         let prefsItem = NSMenuItem(
@@ -281,23 +297,6 @@ final class MenuBarManager: NSObject {
         defaults.set(size.height, forKey: Self.popupHeightKey)
     }
 
-     // MARK: - Status Item Actions
-
-    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
-        let currentEvent = NSApp.currentEvent
-        let isOptionPressed = currentEvent?.modifierFlags.contains(.option) ?? false
-        let isShiftPressed = currentEvent?.modifierFlags.contains(.shift) ?? false
-
-        if isOptionPressed && isShiftPressed {
-            ClipboardMonitor.shared.setIgnoreNextCopy(true)
-         } else if isOptionPressed {
-            ClipboardMonitor.shared.toggleEnabled()
-            updateIcon()
-         } else {
-            togglePopup()
-         }
-     }
-
      // MARK: - Menu Actions
 
     @objc private func menuTakeScreenshot() {
@@ -314,6 +313,16 @@ final class MenuBarManager: NSObject {
 
     @objc private func menuPinClipboard() {
         ScreenshotService.shared.pinClipboardImage()
+    }
+
+    @objc private func menuToggleMonitoring() {
+        ClipboardMonitor.shared.toggleEnabled()
+        updateIcon()
+    }
+
+    @objc private func menuIgnoreNextCopy() {
+        let monitor = ClipboardMonitor.shared
+        monitor.setIgnoreNextCopy(!monitor.isIgnoringNextCopy)
     }
 
     @objc private func menuOpenPreferences() {
@@ -334,6 +343,25 @@ final class MenuBarManager: NSObject {
             button.alphaValue = 0.4
          }
      }
+}
+
+// MARK: - NSMenuItemValidation
+
+extension MenuBarManager: NSMenuItemValidation {
+    /// Called by AppKit each time the menu is about to open.
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        let monitor = ClipboardMonitor.shared
+        switch menuItem.action {
+        case #selector(menuToggleMonitoring):
+            menuItem.title = monitor.isMonitoring ? L10n.pauseMonitoring : L10n.resumeMonitoring
+            return true
+        case #selector(menuIgnoreNextCopy):
+            menuItem.state = monitor.isMonitoring && monitor.isIgnoringNextCopy ? .on : .off
+            return monitor.isMonitoring
+        default:
+            return true
+        }
+    }
 }
 
 // MARK: - NSWindowDelegate

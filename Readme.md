@@ -32,7 +32,7 @@
 
 - **Target OS**: macOS 14 Sonoma or later
 - **Architecture**: SwiftUI + AppKit (`NSStatusBar`, `NSPanel`, Carbon `HotKey`, `CGEvent`)
-- **Storage**: `UserDefaults` (persists across restarts)
+- **Storage**: a local JSON file in Application Support for history, `UserDefaults` for settings (both persist across restarts)
 - **No Electron**: Native performance, minimal resource usage
 
 ### Features
@@ -54,7 +54,7 @@
 - 🖼 **Large image thumbnails** — preview copied images in clear 76 × 76 thumbnails
 - 🐿️ **Selectable animal icons** — switch between solid-color squirrel, fox, and panda app icons with matching menu bar artwork
 - 📊 **Private local usage counters** — count popup opens, polish-window opens, and polish runs on this Mac; copy the totals into an optional survey without automatic telemetry
-- 📸 **Screenshot capture and annotation** — capture a region, window, or full screen; add shapes, arrows, freehand marks, mosaic, text, and numbered callouts
+- 📸 **Screenshot capture and annotation** — capture a region, window, or full screen; add shapes, arrows, freehand marks, mosaic, solid redaction, text, and numbered callouts
 - 🔤 **Local image OCR** — extract text from copied images on-device with Apple Vision, without uploading the image
 
 ### Quick Manual
@@ -88,7 +88,7 @@ KuaiClip remembers content copied on the Mac. Instead of returning to the origin
 
 ![A hidden pinned item is masked with dots](docs/images/manual-hidden.png)
 
-> Hidden mode prevents shoulder-surfing in the popup; it is not encryption. Clipboard data is stored locally in macOS `UserDefaults`, so use the clear commands when sensitive history is no longer needed.
+> Hidden mode prevents shoulder-surfing in the popup; it is not encryption. Clipboard data is stored unencrypted in a local file, so use the clear commands when sensitive history is no longer needed.
 
 #### 4. AI polish and translation
 
@@ -96,7 +96,7 @@ KuaiClip remembers content copied on the Mac. Instead of returning to the origin
 2. Open the clipboard popup and click the wand button beside a text item. Image items and hidden items do not expose this action.
 3. Choose a default model in Preferences. The polish window remembers it and falls back safely if that model becomes unavailable.
 4. Select **Polish** to improve workplace writing while preserving its language and meaning, or select **Translate** and choose one of the common target languages. The target language is remembered for next time.
-5. Copy the result with the copy button. AI processing accepts up to **20,000 characters** per request; regular clipboard history is not subject to this limit.
+5. Copy the result with the copy button. AI processing accepts up to **20,000 characters** per request; regular clipboard history has separate, larger limits.
 
 > AI polish sends the selected text to the provider you choose and may incur provider API charges. KuaiClip does not send clipboard content automatically.
 
@@ -104,7 +104,7 @@ KuaiClip remembers content copied on the Mac. Instead of returning to the origin
 
 1. Press the screenshot shortcut, **⇧⌘S** by default. KuaiClip checks that it does not duplicate the clipboard popup shortcut.
 2. Choose **Region**, **Window**, or **Full Screen**.
-3. Annotate the capture with rectangles, ellipses, lines, arrows, pen strokes, mosaic, text, or numbered callouts. Undo or clear annotations when needed.
+3. Annotate the capture with rectangles, ellipses, lines, arrows, pen strokes, mosaic, solid redaction, text, or numbered callouts. Use **Redact** (`B`) for passwords and other secrets: it covers them with opaque black, while mosaic can sometimes be reversed. Undo or clear annotations when needed.
 4. Click **Download** to save a PNG directly to `~/Downloads` without changing the clipboard or history.
 5. Click **Copy** to place the PNG on the system clipboard and add it to KuaiClip history.
 
@@ -163,10 +163,10 @@ open KuaiClip.app
 
 | Action | How |
 |--------|-----|
-| Show popup | Left-click the icon |
-| Disable / Enable monitoring | `⌥` + Left-click |
-| Ignore next copy only | `⌥⇧` + Left-click |
-| Right-click menu | Preferences / Quit |
+| Open the menu | Click the icon |
+| Pause / resume monitoring | Menu → **Pause Clipboard Monitoring** / **Resume Clipboard Monitoring**. Anything copied while paused is not recorded, including after you resume |
+| Ignore next copy only | Menu → **Ignore Next Copy** (choose it again to cancel) |
+| Screenshots, Preferences, Quit | Menu |
 | Monitoring disabled indicator | Icon appears dimmed (40% opacity) |
 
 #### Preferences (`⌘,`)
@@ -205,7 +205,7 @@ Existing `System` and `Gray` preferences are migrated automatically to Light and
 - **Pinned items**: Up to 10, labeled `a–j`. Attempting to pin an 11th item shows an alert. Pinned items always appear above regular history.
 - **Max history**: Configurable 10–100 unpinned items (default 50), numbered separately from `1`. Oldest items are trimmed automatically.
 - **Hidden content**: Pinned items can have their content hidden (👁). When used, hidden content is never re-added to clipboard history — ideal for passwords and secrets.
-- Persists across app restarts via `UserDefaults`.
+- Persists across app restarts in a local file.
 
 ### Security & Permissions
 
@@ -225,11 +225,11 @@ Existing `System` and `Gray` preferences are migrated automatically to Light and
 
 ### Privacy
 
-- **Local history**: Clipboard history is stored in `UserDefaults` on your device.
+- **Local history**: Clipboard history is stored on your device, unencrypted, in `~/Library/Application Support/KuaiClip/clipboard-history.json`.
 - **Opt-in AI requests only**: KuaiClip connects to OpenAI, Gemini, or DeepSeek only after you click the polish button. Only the selected text is sent to the selected provider.
 - **Keychain protection**: AI API keys are stored in macOS Keychain, not `UserDefaults`.
 - **No analytics or telemetry uploads**: Local counters for popup opens and AI-polish use remain on this Mac and are shared only when the user explicitly copies them into a survey. Clipboard data is never included.
-- **No separate clipboard-content files**: Clipboard content is not written to standalone files; persistent history lives in the app preferences plist.
+- **Temporary screenshot files**: Sharing a screenshot or opening it in Preview writes a PNG to the macOS temporary folder. KuaiClip deletes these files when it quits and when it next starts.
 - **Hidden content stays hidden**: Pinned items marked as hidden are removed from history immediately after use and never re-added by the clipboard monitor.
 
 ### Security, Rights & Distribution Review
@@ -238,11 +238,11 @@ This is a repository-level review, not legal advice. Before broad external distr
 
 | Area | Result | Notes |
 |------|--------|-------|
-| Local data handling | Pass | Clipboard history is stored locally via `UserDefaults`; no database or remote storage is used. |
+| Local data handling | Pass | Clipboard history is stored in a local JSON file; no database or remote storage is used. |
 | Network access | User initiated | Network access occurs only for AI polish requests explicitly initiated by the user; there is no analytics or telemetry path. |
 | Permissions | Pass with user consent | Accessibility is only needed for double-tap detection and paste simulation. The fallback shortcut works without it. |
 | Sensitive pinned content | Pass | Hidden pinned content is removed from history after use and is not re-added by the clipboard monitor. |
-| Persistence risk | Review | Text history, including pinned entries, remains in `~/Library/Preferences/com.kuaiclip.clipboard.plist` until cleared. Users should clear sensitive data when needed. |
+| Persistence risk | Review | Text and image history, including pinned entries, remains in `~/Library/Application Support/KuaiClip/clipboard-history.json` until cleared. Users should clear sensitive data when needed. |
 | Third-party dependencies | Pass | `Package.swift` declares no external package dependencies. |
 | License rights | Pass | MIT license text is included in the repository-level `LICENSE` file. |
 | Distribution trust | Pass | Official release assets are Developer ID signed, Apple notarized, stapled, and verified with `codesign`, `stapler`, and Gatekeeper (`spctl`). |
@@ -279,8 +279,10 @@ Paste simulation also requires **Accessibility** permission (see above). Without
 2. Delete `KuaiClip.app` from `/Applications`
 3. (Optional) Clear saved data:
    ```bash
+   rm -rf ~/Library/Application\ Support/KuaiClip
    defaults delete com.kuaiclip.clipboard
    ```
+   The first command deletes the clipboard history; the second deletes the settings.
 </details>
 
 <details>
@@ -288,7 +290,7 @@ Paste simulation also requires **Accessibility** permission (see above). Without
 
 Make sure you're running the latest version (v0.5+). If the issue persists, try:
 1. Quit and restart KuaiClip
-2. Delete preferences: `defaults delete com.kuaiclip.clipboard`
+2. Delete preferences: `defaults delete com.kuaiclip.clipboard` (this does not delete the clipboard history)
 </details>
 
 ### Building from Source
@@ -332,11 +334,13 @@ open KuaiClip.app
 
 **Where is data stored?**
 
-All clipboard history is stored in macOS UserDefaults:
+All clipboard history is stored in this file:
 
 ```
-~/Library/Preferences/com.kuaiclip.clipboard.plist
+~/Library/Application Support/KuaiClip/clipboard-history.json
 ```
+
+Settings and usage counters are stored separately in `~/Library/Preferences/com.kuaiclip.clipboard.plist`. Versions before 0.9.1 also kept the history there; it is moved to the file above after an update.
 
 **Important notes:**
 
@@ -345,13 +349,18 @@ All clipboard history is stored in macOS UserDefaults:
 | **Text** | Stored as-is (UTF-8) |
 | **Images** | Stored as full-resolution PNG data so copied images retain their original dimensions |
 | **Max items** | Configurable (10–100, default 50). Oldest unpinned items are auto-removed |
+| **Max item size** | Text over 2 MB and images over 50 MB (as PNG) stay on the clipboard but are not recorded |
+| **File access** | The history file is readable only by your macOS user account (mode `0600`) |
 | **Pinned items** | Up to 10 and never auto-deleted |
 
 **Privacy**: History stays on your device. Text is sent over the network only when you explicitly run AI polish with a configured provider.
 
-**To clear all data**:
-- Right-click menu bar icon → Clear All Items, or
-- Run: `defaults delete com.kuaiclip.clipboard`
+**To clear the clipboard history**:
+- Preferences → General → **Clear All History**, or
+- Popup → `⋯` menu → **Clear All Items**, or
+- Quit KuaiClip, then run: `rm -rf ~/Library/Application\ Support/KuaiClip`
+
+`defaults delete com.kuaiclip.clipboard` resets the settings only. It does not delete the clipboard history.
 
 
 ---

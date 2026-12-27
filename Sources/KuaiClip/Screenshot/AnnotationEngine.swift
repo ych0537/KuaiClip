@@ -3,7 +3,7 @@ import AppKit
 // MARK: - Tools and style
 
 enum AnnotationTool: String, CaseIterable, Identifiable {
-    case rectangle, ellipse, arrow, line, pen, highlighter, spotlight, mosaic, text, number
+    case rectangle, ellipse, arrow, line, pen, highlighter, spotlight, mosaic, redact, text, number
 
     var id: String { rawValue }
 
@@ -17,6 +17,7 @@ enum AnnotationTool: String, CaseIterable, Identifiable {
         case .highlighter: "highlighter"
         case .spotlight: "flashlight.on.fill"
         case .mosaic: "squareshape.split.3x3"
+        case .redact: "rectangle.fill"
         case .text: "textformat"
         case .number: "1.circle"
         }
@@ -33,6 +34,7 @@ enum AnnotationTool: String, CaseIterable, Identifiable {
         case .highlighter: "h"
         case .spotlight: "s"
         case .mosaic: "m"
+        case .redact: "b"
         case .text: "t"
         case .number: "n"
         }
@@ -48,19 +50,20 @@ enum AnnotationTool: String, CaseIterable, Identifiable {
         case .highlighter: L10n.annotationHighlighter
         case .spotlight: L10n.annotationSpotlight
         case .mosaic: L10n.annotationMosaic
+        case .redact: L10n.annotationRedact
         case .text: L10n.annotationText
         case .number: L10n.annotationNumber
         }
     }
 
-    var usesColor: Bool { self != .mosaic && self != .spotlight }
+    var usesColor: Bool { self != .mosaic && self != .spotlight && self != .redact }
 
     /// Whether the options row (sizes, colors, arrow styles) applies.
-    var hasOptions: Bool { self != .spotlight }
+    var hasOptions: Bool { self != .spotlight && self != .redact }
 
     var isTwoPointShape: Bool {
         switch self {
-        case .rectangle, .ellipse, .arrow, .line, .spotlight: true
+        case .rectangle, .ellipse, .arrow, .line, .spotlight, .redact: true
         default: false
         }
     }
@@ -207,7 +210,7 @@ enum AnnotationRenderer {
     static func basePath(_ annotation: Annotation) -> CGPath? {
         let points = annotation.points
         switch annotation.tool {
-        case .rectangle, .ellipse, .spotlight:
+        case .rectangle, .ellipse, .spotlight, .redact:
             guard points.count >= 2 else { return nil }
             let rect = CGRect(
                 x: min(points[0].x, points[1].x),
@@ -377,6 +380,15 @@ enum AnnotationRenderer {
                 context.fill(context.boundingBoxOfClipPath)
             }
 
+        case .redact:
+            // Unlike mosaic, nothing of the covered pixels survives. No
+            // antialiasing, so edges cannot blend with what is underneath.
+            guard let path = basePath(annotation) else { return }
+            context.setShouldAntialias(false)
+            context.setBlendMode(.normal)
+            context.setFillColor(CGColor(gray: 0, alpha: 1))
+            context.fill(path.boundingBoxOfPath)
+
         case .text:
             guard let origin = annotation.points.first else { return }
             (annotation.text as NSString).draw(at: origin, withAttributes: textAttributes(for: annotation))
@@ -408,6 +420,9 @@ enum AnnotationRenderer {
             return textBounds(annotation).insetBy(dx: -4, dy: -4).contains(point)
         case .number:
             return numberRect(annotation).insetBy(dx: -3, dy: -3).contains(point)
+        case .redact:
+            // A filled shape can be picked up anywhere, not only by its edge.
+            return bounds(annotation).insetBy(dx: -4, dy: -4).contains(point)
         default:
             guard let path = basePath(annotation) else { return false }
             let tolerance = max(annotation.width, 4) + 8
@@ -568,7 +583,7 @@ final class AnnotationController: NSObject, NSTextFieldDelegate {
         case .pen, .highlighter, .mosaic:
             working = Annotation(tool: tool, style: style, points: [point])
             interaction = .drawing
-        case .rectangle, .ellipse, .arrow, .line, .spotlight:
+        case .rectangle, .ellipse, .arrow, .line, .spotlight, .redact:
             working = Annotation(tool: tool, style: style, points: [point, point])
             interaction = .drawing
         }
@@ -860,7 +875,7 @@ final class AnnotationController: NSObject, NSTextFieldDelegate {
         switch annotation.tool {
         case .line, .arrow:
             return [a, b]
-        case .rectangle, .ellipse, .spotlight:
+        case .rectangle, .ellipse, .spotlight, .redact:
             let minX = min(a.x, b.x), maxX = max(a.x, b.x)
             let minY = min(a.y, b.y), maxY = max(a.y, b.y)
             return [
@@ -923,7 +938,7 @@ final class AnnotationController: NSObject, NSTextFieldDelegate {
         let dx = end.x - start.x
         let dy = end.y - start.y
         switch tool {
-        case .rectangle, .ellipse, .spotlight:
+        case .rectangle, .ellipse, .spotlight, .redact:
             let side = max(abs(dx), abs(dy))
             return CGPoint(x: start.x + (dx < 0 ? -side : side), y: start.y + (dy < 0 ? -side : side))
         default:

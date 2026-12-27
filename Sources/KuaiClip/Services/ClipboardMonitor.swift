@@ -26,6 +26,10 @@ final class ClipboardMonitor {
         isEnabled
     }
 
+    var isIgnoringNextCopy: Bool {
+        ignoreNextCopy
+    }
+
     func start() {
         timer?.invalidate()
         timer = nil
@@ -64,6 +68,11 @@ final class ClipboardMonitor {
     }
 
     func enable() {
+        // Whatever was copied while monitoring was paused must stay out of the
+        // history, so resume from the current pasteboard state. A pending
+        // "ignore" set by KuaiClip's own copies during the pause is stale too.
+        lastChangeCount = NSPasteboard.general.changeCount
+        ignoreNextCopy = false
         isEnabled = true
         print("[KuaiClip] Clipboard monitoring enabled")
     }

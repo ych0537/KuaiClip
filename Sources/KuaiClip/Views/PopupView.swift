@@ -283,9 +283,10 @@ struct PopupView: View {
     private func formatJSONAndCopy(_ item: ClipboardItem) {
         guard let formatted = JSONTextFormatter.formatted(item.content) else { return }
         HistoryStore.shared.addItem(formatted)
-        if let formattedItem = HistoryStore.shared.items.first(where: { $0.content == formatted }) {
-            PasteService.shared.copyToClipboard(formattedItem)
-        }
+        // Formatting can push the text over the history size limit; copy it anyway.
+        let formattedItem = HistoryStore.shared.items.first(where: { $0.content == formatted })
+            ?? ClipboardItem(content: formatted)
+        PasteService.shared.copyToClipboard(formattedItem)
         onDismiss()
     }
 

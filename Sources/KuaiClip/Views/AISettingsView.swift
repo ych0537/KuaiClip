@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AISettingsView: View {
     private enum KeyOperationStatus {
-        case saved, deleted
+        case saved, deleted, saveFailed, deleteFailed
     }
 
     private enum Provider: String, CaseIterable, Identifiable {
@@ -128,14 +128,20 @@ struct AISettingsView: View {
                 HStack(spacing: 12) {
                     Button(L10n.saveAPIKey) {
                         let trimmedKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-                        AIKeychain.save(trimmedKey, account: provider.rawValue)
+                        guard AIKeychain.save(trimmedKey, account: provider.rawValue) else {
+                            keyOperationStatus = .saveFailed
+                            return
+                        }
                         apiKey = trimmedKey
                         hasStoredKey = true
                         keyOperationStatus = .saved
                     }
                     .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Button(L10n.deleteAPIKey, role: .destructive) {
-                        AIKeychain.delete(provider.rawValue)
+                        guard AIKeychain.delete(provider.rawValue) else {
+                            keyOperationStatus = .deleteFailed
+                            return
+                        }
                         apiKey = ""
                         hasStoredKey = false
                         keyOperationStatus = .deleted
@@ -149,6 +155,12 @@ struct AISettingsView: View {
                 } else if keyOperationStatus == .deleted {
                     Label(L10n.deletedFromKeychain, systemImage: "trash.fill")
                         .foregroundStyle(.secondary)
+                } else if keyOperationStatus == .saveFailed {
+                    Label(L10n.keychainSaveFailed, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
+                } else if keyOperationStatus == .deleteFailed {
+                    Label(L10n.keychainDeleteFailed, systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.red)
                 }
                 Text(L10n.apiKeyPrivacy).font(.caption).foregroundStyle(.secondary)
                 }

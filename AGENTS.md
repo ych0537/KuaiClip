@@ -10,7 +10,7 @@
 - Dock アイコンを表示しないメニューバーアプリです。
 - クリップボード履歴を監視し、検索・コピー・直接ペースト・固定・非表示化できます。
 - UI は SwiftUI、メニューバー・浮動ウィンドウ・グローバルショートカットなどの macOS 連携は AppKit / Carbon / CoreGraphics を使います。
-- 履歴データは `UserDefaults` に保存します。
+- 履歴データは `~/Library/Application Support/KuaiClip/clipboard-history.json`、設定は `UserDefaults` に保存します。
 - 英語・日本語・簡体字中国語の UI 切り替えをサポートします。
 
 ## ディレクトリ構成
@@ -46,7 +46,6 @@
 ├── docs/images
 └── scripts
     ├── package.sh
-    ├── release.sh
     └── test.sh
 ```
 
@@ -80,8 +79,8 @@ Swift Package Manager の設定です。
 メニューバーアイコン、ポップアップ、設定ウィンドウを管理します。
 
 - `NSStatusItem` でメニューバーアイコンを作成します。
-- 左クリックでポップアップを表示します。
-- 右クリックメニューから履歴削除、設定、終了を実行します。
+- クリックでメニューを開きます。`statusItem.menu` を設定しているためボタンの action は呼ばれません。操作は必ずメニュー項目として追加してください。
+- メニューからスクリーンショット、監視の一時停止・再開、次のコピーの無視、設定、終了を実行します。
 - `PopupView` を `NSHostingView` に包み、`PopupPanel` として表示します。
 - `PreferencesView` を通常の `NSWindow` として表示します。
 
@@ -118,6 +117,7 @@ Swift Package Manager の設定です。
 - テキスト、RTF、HTML、URL、ファイル URL、画像、その他データを抽出します。
 - 抽出後は `HistoryStore` に保存します。
 - App 自身のコピー操作を履歴へ戻さないため、`ignoreNextCopy` を持ちます。
+- 監視の再開時は `lastChangeCount` を更新し、一時停止中のコピーを記録しません。
 
 レビュー時は、機密情報が意図せず再登録されないか、画像データが大きくなりすぎないかを確認してください。
 
@@ -131,7 +131,7 @@ Swift Package Manager の設定です。
 - 固定・固定解除
 - 固定項目と未固定項目の分離
 - 最大履歴数による削除
-- `UserDefaults` への保存・読み込み
+- 履歴ファイルへの保存・読み込み（旧バージョンの `UserDefaults` からの移行を含む）
 
 特に重要な仕様:
 

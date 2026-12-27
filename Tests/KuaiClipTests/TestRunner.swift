@@ -24,6 +24,8 @@ struct TestRunner {
                 try runJSONTextFormatterTests()
                 try imageEncodingPreservesOriginalDimensions()
                 try historyMigratesOutOfUserDefaults()
+                try historyFileIsPrivateToTheUser()
+                try oversizedItemsAreNotRecorded()
             }
             try await textPolishRejectsOversizedInput()
             try await translationRejectsOversizedInput()
@@ -104,6 +106,21 @@ struct TestRunner {
         ]
         for text in accepted {
             try expect(PolishableTextClassifier.shouldOfferPolish(for: text), "should accept natural prose: \(text)")
+        }
+
+        let markup = "Please review the wording of this message\n  <div>before I send it</div>"
+        try expect(!PolishableTextClassifier.shouldOfferPolish(for: markup), "should reject indented markup")
+        let frontMatter = "Please review the wording of this message\n---\nbefore I send it"
+        try expect(!PolishableTextClassifier.shouldOfferPolish(for: frontMatter), "should reject front matter")
+
+        // Took over ten seconds when the pattern could run across newlines.
+        for hostile in [
+            "a" + String(repeating: "\n", count: 40_000) + "b",
+            "a" + String(repeating: "\n<", count: 20_000)
+        ] {
+            let start = Date()
+            _ = PolishableTextClassifier.shouldOfferPolish(for: hostile)
+            try expect(Date().timeIntervalSince(start) < 2, "classifier must stay fast on hostile input")
         }
     }
 
@@ -284,6 +301,43 @@ struct TestRunner {
 
         let reloaded = HistoryStore(userDefaults: context.defaults, historyFileURL: fileURL)
         try expect(reloaded.items.first?.content == "legacy history", "migrated history should reload")
+    }
+
+    @MainActor
+    private static func historyFileIsPrivateToTheUser() throws {
+        let context = TestContext()
+        defer { context.cleanUp() }
+        let manager = FileManager.default
+        let directory = manager.temporaryDirectory
+            .appendingPathComponent("KuaiClipHistoryTests-" + UUID().uuidString, isDirectory: true)
+        let fileURL = directory.appendingPathComponent("history.json")
+        defer { try? manager.removeItem(at: directory) }
+        func mode(_ url: URL) throws -> Int? {
+            (try manager.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)?.intValue
+        }
+
+        let store = HistoryStore(userDefaults: context.defaults, historyFileURL: fileURL)
+        store.addItem("private")
+        try expect(try mode(directory) == 0o700, "history folder should be private")
+        try expect(try mode(fileURL) == 0o600, "history file should be private")
+
+        try manager.setAttributes([.posixPermissions: 0o644], ofItemAtPath: fileURL.path)
+        let reloaded = HistoryStore(userDefaults: context.defaults, historyFileURL: fileURL)
+        try expect(reloaded.items.first?.content == "private", "history should still load")
+        try expect(try mode(fileURL) == 0o600, "files from earlier versions should be tightened at launch")
+    }
+
+    @MainActor
+    private static func oversizedItemsAreNotRecorded() throws {
+        let context = TestContext()
+        defer { context.cleanUp() }
+        let store = HistoryStore(userDefaults: context.defaults)
+
+        store.addItem(String(repeating: "a", count: HistoryStore.maxTextBytes))
+        try expect(store.items.count == 1, "text at the limit should be recorded")
+        store.addItem(String(repeating: "b", count: HistoryStore.maxTextBytes + 1))
+        store.addItem("image", contentType: .image, imageData: Data(count: HistoryStore.maxImageBytes + 1))
+        try expect(store.items.count == 1, "oversized text and images should not be recorded")
     }
 
     @MainActor

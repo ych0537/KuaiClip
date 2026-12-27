@@ -251,10 +251,26 @@ final class ScreenshotService: NSObject {
         return "\(name).png"
     }
 
+    private static var temporaryImageDirectory: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("KuaiClip", isDirectory: true)
+    }
+
+    /// Deletes images written for Share and Open in Preview. Called at launch
+    /// and quit, when no share or Preview hand-off should still need them.
+    static func removeTemporaryImages() {
+        let directory = temporaryImageDirectory
+        guard FileManager.default.fileExists(atPath: directory.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: directory)
+        } catch {
+            NSLog("%@", "[KuaiClip] Unable to remove temporary images: \(error.localizedDescription)" as NSString)
+        }
+    }
+
     /// Writes the image to a temporary file named by the user's pattern.
     private func temporaryFile(image: CGImage, scale: CGFloat) -> URL? {
         guard let data = ScreenshotImageUtilities.pngData(image, scale: scale) else { return nil }
-        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("KuaiClip", isDirectory: true)
+        let directory = Self.temporaryImageDirectory
         do {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let url = directory.appendingPathComponent(fileName(for: image))

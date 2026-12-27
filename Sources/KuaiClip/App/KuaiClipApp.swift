@@ -30,6 +30,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // or any other subsystem attempts to update the preferences domain.
         _ = HistoryStore.shared
 
+        // Screenshots left over from a previous run (for example after a crash).
+        ScreenshotService.removeTemporaryImages()
+
         NSApp.setActivationPolicy(.accessory)
         AppTheme.applyAppearance(AppTheme.migrateStoredAppearance())
         if let icon = AppIconTheme.selected.appImage {
@@ -94,6 +97,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         print("[KuaiClip] Application terminating")
         ClipboardMonitor.shared.stop()
         HotkeyManager.shared.unregister()
+        ScreenshotService.removeTemporaryImages()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
